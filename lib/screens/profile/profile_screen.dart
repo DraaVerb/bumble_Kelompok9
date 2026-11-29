@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../services/auth_service.dart';
 import '../login/login_screen.dart';
+import '../settings/settings_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -297,15 +298,33 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ),
         actions: [
+          // Tombol Settings
           IconButton(
-            onPressed: logout,
-            icon: const Icon(
-              Icons.logout_rounded,
-              color: Colors.black,
-            ),
-            tooltip: 'Logout',
+            onPressed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const SettingsScreen(),
+              ),
+            );
+          },
+          icon: const Icon(
+            Icons.settings_rounded,
+            color: Colors.black,
           ),
-        ],
+          tooltip: 'Settings',
+        ),
+
+        // Tombol Logout
+        IconButton(
+          onPressed: logout,
+          icon: const Icon(
+            Icons.logout_rounded,
+            color: Colors.black,
+          ),
+          tooltip: 'Logout',
+        ),
+      ],
       ),
 
       body: SingleChildScrollView(
