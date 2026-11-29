@@ -1,6 +1,12 @@
 
 import 'package:flutter/material.dart';
+
 import '../../services/auth_service.dart';
+
+const Color bumbleYellow = Color(0xFFFFC629);
+const Color bumbleBackground = Color(0xFFFFFDF7);
+const Color bumbleDark = Color(0xFF252525);
+const Color bumbleGrey = Color(0xFF858585);
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -14,6 +20,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
 
+  final nameFocus = FocusNode();
+  final emailFocus = FocusNode();
+  final passwordFocus = FocusNode();
+
   bool obscurePassword = true;
   bool isLoading = false;
 
@@ -22,44 +32,49 @@ class _RegisterScreenState extends State<RegisterScreen> {
     nameController.dispose();
     emailController.dispose();
     passwordController.dispose();
+    nameFocus.dispose();
+    emailFocus.dispose();
+    passwordFocus.dispose();
     super.dispose();
   }
 
-  // MENAMPILKAN PESAN
   void showMessage(String message, {bool success = false}) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: success ? Colors.green : Colors.redAccent,
+        backgroundColor: success ? Colors.green.shade700 : bumbleDark,
         behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
       ),
     );
   }
 
-  // PROSES REGISTER
   Future<void> registerAccount() async {
+    if (isLoading) return;
+
     final name = nameController.text.trim();
     final email = emailController.text.trim();
     final password = passwordController.text;
 
-    // Validasi nama
     if (name.isEmpty) {
       showMessage('Nama lengkap wajib diisi!');
+      nameFocus.requestFocus();
       return;
     }
 
-    // Validasi email
-    final emailPattern =
-        RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+    final emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
     if (!emailPattern.hasMatch(email)) {
       showMessage('Masukkan email yang valid!');
+      emailFocus.requestFocus();
       return;
     }
 
-    // Validasi password
     if (password.length < 6) {
       showMessage('Password minimal 6 karakter!');
+      passwordFocus.requestFocus();
       return;
     }
 
@@ -68,7 +83,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     });
 
     try {
-      // Memanggil AuthService
       final error = await AuthService.register(
         name: name,
         email: email,
@@ -77,25 +91,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
       if (!mounted) return;
 
-      setState(() {
-        isLoading = false;
-      });
-
-      // Jika terjadi kesalahan
       if (error != null) {
         showMessage(error);
         return;
       }
 
-      // Jika berhasil
       showMessage(
         'Registrasi berhasil! Silakan login.',
         success: true,
       );
 
-      await Future.delayed(
-        const Duration(milliseconds: 700),
-      );
+      await Future.delayed(const Duration(milliseconds: 700));
 
       if (!mounted) return;
 
@@ -103,222 +109,314 @@ class _RegisterScreenState extends State<RegisterScreen> {
     } catch (e) {
       if (!mounted) return;
 
-      setState(() {
-        isLoading = false;
-      });
-
       showMessage('Registrasi gagal. Silakan coba lagi.');
+    } finally {
+      if (mounted) {
+        setState(() {
+          isLoading = false;
+        });
+      }
     }
+  }
+
+  Widget buildInput({
+    required String label,
+    required String hint,
+    required IconData icon,
+    required TextEditingController controller,
+    required FocusNode focusNode,
+    TextInputType keyboardType = TextInputType.text,
+    TextCapitalization textCapitalization = TextCapitalization.none,
+    bool isPassword = false,
+    Widget? suffixIcon,
+    TextInputAction textInputAction = TextInputAction.next,
+    VoidCallback? onSubmitted,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            color: bumbleDark,
+          ),
+        ),
+        const SizedBox(height: 10),
+        TextField(
+          controller: controller,
+          focusNode: focusNode,
+          keyboardType: keyboardType,
+          textCapitalization: textCapitalization,
+          obscureText: isPassword && obscurePassword,
+          textInputAction: textInputAction,
+          autocorrect: false,
+          onSubmitted: (_) => onSubmitted?.call(),
+          style: const TextStyle(
+            fontSize: 15,
+            color: bumbleDark,
+          ),
+          decoration: InputDecoration(
+            hintText: hint,
+            hintStyle: const TextStyle(
+              color: Color(0xFFAAA69F),
+              fontSize: 14,
+            ),
+            prefixIcon: Icon(
+              icon,
+              color: const Color(0xFF77736B),
+              size: 21,
+            ),
+            suffixIcon: suffixIcon,
+            filled: true,
+            fillColor: Colors.white,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 18,
+              vertical: 19,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(17),
+              borderSide: const BorderSide(
+                color: Color(0xFFE8E5DE),
+              ),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(17),
+              borderSide: const BorderSide(
+                color: Color(0xFFE8E5DE),
+              ),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(17),
+              borderSide: const BorderSide(
+                color: bumbleYellow,
+                width: 2,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFFFFDF7),
-
+      backgroundColor: bumbleBackground,
       appBar: AppBar(
-        backgroundColor: const Color(0xFFFFFDF7),
+        backgroundColor: bumbleBackground,
         elevation: 0,
-        foregroundColor: Colors.black,
+        leading: IconButton(
+          icon: const Icon(
+            Icons.arrow_back_rounded,
+            color: bumbleDark,
+            size: 26,
+          ),
+          onPressed: () => Navigator.pop(context),
+        ),
         title: const Text(
           'Create Account',
           style: TextStyle(
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w700,
+            fontSize: 20,
+            color: bumbleDark,
           ),
         ),
       ),
-
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(25),
-
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // LOGO
-              const Center(
-                child: Icon(
-                  Icons.favorite_rounded,
-                  color: Color(0xFFFFC629),
-                  size: 65,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 26,
+                  vertical: 20,
                 ),
-              ),
-
-              const SizedBox(height: 20),
-
-              // TITLE
-              const Text(
-                'Join Bumble!',
-                style: TextStyle(
-                  fontSize: 32,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF212121),
-                ),
-              ),
-
-              const SizedBox(height: 10),
-
-              const Text(
-                'Create your account and start meeting new people.',
-                style: TextStyle(
-                  fontSize: 15,
-                  color: Colors.grey,
-                ),
-              ),
-
-              const SizedBox(height: 35),
-
-              // FULL NAME
-              const Text(
-                'Full Name',
-                style: TextStyle(
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-
-              const SizedBox(height: 8),
-
-              TextField(
-                controller: nameController,
-                textCapitalization: TextCapitalization.words,
-                decoration: InputDecoration(
-                  hintText: 'Enter your full name',
-                  prefixIcon: const Icon(
-                    Icons.person_outline,
-                  ),
-                  filled: true,
-                  fillColor: Colors.white,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(15),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 22),
-
-              // EMAIL
-              const Text(
-                'Email',
-                style: TextStyle(
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-
-              const SizedBox(height: 8),
-
-              TextField(
-                controller: emailController,
-                keyboardType: TextInputType.emailAddress,
-                decoration: InputDecoration(
-                  hintText: 'Enter your email',
-                  prefixIcon: const Icon(
-                    Icons.email_outlined,
-                  ),
-                  filled: true,
-                  fillColor: Colors.white,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(15),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 22),
-
-              // PASSWORD
-              const Text(
-                'Password',
-                style: TextStyle(
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-
-              const SizedBox(height: 8),
-
-              TextField(
-                controller: passwordController,
-                obscureText: obscurePassword,
-                decoration: InputDecoration(
-                  hintText: 'Create password (min. 6 characters)',
-                  prefixIcon: const Icon(
-                    Icons.lock_outline,
-                  ),
-                  suffixIcon: IconButton(
-                    icon: Icon(
-                      obscurePassword
-                          ? Icons.visibility_off
-                          : Icons.visibility,
-                    ),
-                    onPressed: () {
-                      setState(() {
-                        obscurePassword = !obscurePassword;
-                      });
-                    },
-                  ),
-                  filled: true,
-                  fillColor: Colors.white,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(15),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 35),
-
-              // REGISTER BUTTON
-              SizedBox(
-                width: double.infinity,
-                height: 55,
-                child: ElevatedButton(
-                  onPressed:
-                      isLoading ? null : registerAccount,
-
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFFFC629),
-                    foregroundColor: Colors.black,
-                    elevation: 2,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(30),
-                    ),
-                  ),
-
-                  child: isLoading
-                      ? const SizedBox(
-                          width: 24,
-                          height: 24,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.black,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 440),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 82,
+                          height: 82,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFFF1C9),
+                            borderRadius: BorderRadius.circular(26),
                           ),
-                        )
-                      : const Text(
-                          'Create Account',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
+                          child: const Icon(
+                            Icons.favorite_rounded,
+                            color: bumbleYellow,
+                            size: 53,
                           ),
                         ),
-                ),
-              ),
+                      ),
 
-              const SizedBox(height: 25),
+                      const SizedBox(height: 30),
 
-              // BACK TO LOGIN
-              Center(
-                child: TextButton(
-                  onPressed: () {
-                    Navigator.pop(context);
-                  },
-                  child: const Text(
-                    'Already have an account? Login',
-                    style: TextStyle(
-                      color: Colors.black87,
-                      fontWeight: FontWeight.w600,
-                    ),
+                      const Text(
+                        'Join Bumble!',
+                        style: TextStyle(
+                          fontSize: 32,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.8,
+                          color: bumbleDark,
+                        ),
+                      ),
+
+                      const SizedBox(height: 10),
+
+                      const Text(
+                        'Create your account and start meeting new people.',
+                        style: TextStyle(
+                          fontSize: 15,
+                          color: bumbleGrey,
+                          height: 1.5,
+                        ),
+                      ),
+
+                      const SizedBox(height: 32),
+
+                      buildInput(
+                        label: 'Full Name',
+                        hint: 'Enter your full name',
+                        icon: Icons.person_outline_rounded,
+                        controller: nameController,
+                        focusNode: nameFocus,
+                        textCapitalization: TextCapitalization.words,
+                        onSubmitted: () {
+                          emailFocus.requestFocus();
+                        },
+                      ),
+
+                      const SizedBox(height: 22),
+
+                      buildInput(
+                        label: 'Email',
+                        hint: 'Enter your email',
+                        icon: Icons.email_outlined,
+                        controller: emailController,
+                        focusNode: emailFocus,
+                        keyboardType: TextInputType.emailAddress,
+                        onSubmitted: () {
+                          passwordFocus.requestFocus();
+                        },
+                      ),
+
+                      const SizedBox(height: 22),
+
+                      buildInput(
+                        label: 'Password',
+                        hint: 'Create password (min. 6 characters)',
+                        icon: Icons.lock_outline_rounded,
+                        controller: passwordController,
+                        focusNode: passwordFocus,
+                        isPassword: true,
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: registerAccount,
+                        suffixIcon: IconButton(
+                          onPressed: () {
+                            setState(() {
+                              obscurePassword = !obscurePassword;
+                            });
+                          },
+                          icon: Icon(
+                            obscurePassword
+                                ? Icons.visibility_off_outlined
+                                : Icons.visibility_outlined,
+                            color: bumbleGrey,
+                            size: 21,
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(height: 32),
+
+                      SizedBox(
+                        width: double.infinity,
+                        height: 57,
+                        child: ElevatedButton(
+                          onPressed: isLoading ? null : registerAccount,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: bumbleYellow,
+                            foregroundColor: Colors.black,
+                            disabledBackgroundColor:
+                                bumbleYellow.withValues(alpha: 0.6),
+                            elevation: 1,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(18),
+                            ),
+                          ),
+                          child: isLoading
+                              ? const SizedBox(
+                                  width: 23,
+                                  height: 23,
+                                  child: CircularProgressIndicator(
+                                    color: Colors.black,
+                                    strokeWidth: 2.5,
+                                  ),
+                                )
+                              : const Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Text(
+                                      'Create Account',
+                                      style: TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                    SizedBox(width: 9),
+                                    Icon(
+                                      Icons.arrow_forward_rounded,
+                                      size: 20,
+                                    ),
+                                  ],
+                                ),
+                        ),
+                      ),
+
+                      const SizedBox(height: 20),
+
+                      Center(
+                        child: Wrap(
+                          alignment: WrapAlignment.center,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            const Text(
+                              'Already have an account? ',
+                              style: TextStyle(
+                                color: bumbleGrey,
+                                fontSize: 14,
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: () => Navigator.pop(context),
+                              style: TextButton.styleFrom(
+                                foregroundColor: bumbleDark,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                ),
+                              ),
+                              child: const Text(
+                                'Login',
+                                style: TextStyle(
+                                  color: bumbleDark,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-            ],
-          ),
+            );
+          },
         ),
       ),
     );

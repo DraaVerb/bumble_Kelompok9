@@ -8,6 +8,11 @@ import '../../services/auth_service.dart';
 import '../login/login_screen.dart';
 import '../discovery/discovery_screen.dart';
 
+const Color bumbleYellow = Color(0xFFFFC629);
+const Color bumbleBackground = Color(0xFFFFFDF7);
+const Color bumbleDark = Color(0xFF252525);
+const Color bumbleGrey = Color(0xFF858585);
+
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -20,9 +25,6 @@ class _HomeScreenState extends State<HomeScreen> {
   bool isLoading = true;
   String? profileImage;
 
-  static const Color yellow = Color(0xFFFFC629);
-  static const Color background = Color(0xFFFFFDF7);
-
   @override
   void initState() {
     super.initState();
@@ -30,33 +32,49 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> loadUser() async {
-    final user = await AuthService.getCurrentUser();
+    try {
+      final user = await AuthService.getCurrentUser();
+      final prefs = await SharedPreferences.getInstance();
 
-    final prefs = await SharedPreferences.getInstance();
+      final email = user?['email'] ?? 'default';
+      final savedData = prefs.getString('bumble_profile_$email');
 
-    final email = user?['email'] ?? 'default';
+      Map<String, dynamic> profileData = {};
 
-    final savedData = prefs.getString('bumble_profile_$email');
+      if (savedData != null) {
+        profileData = Map<String, dynamic>.from(
+          jsonDecode(savedData),
+        );
+      }
 
-    Map<String, dynamic> profileData = {};
+      if (!mounted) return;
 
-    if (savedData != null) {
-      profileData = Map<String, dynamic>.from(
-        jsonDecode(savedData),
-      );
+      setState(() {
+        currentUser = {
+          ...?user,
+          ...profileData,
+        };
+
+        profileImage = profileData['image']?.toString();
+        isLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+
+      setState(() {
+        isLoading = false;
+      });
     }
+  }
 
-    if (!mounted) return;
+  ImageProvider? get imageProvider {
+    if (profileImage == null || profileImage!.isEmpty) return null;
 
-    setState(() {
-      currentUser = {
-        ...?user,
-        ...profileData,
-      };
-
-      profileImage = profileData['image'];
-      isLoading = false;
-    });
+    try {
+      return MemoryImage(base64Decode(profileImage!));
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<void> logout() async {
@@ -81,245 +99,355 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
 
-    // Refresh data setelah kembali dari Discovery.
     await loadUser();
+  }
+
+  Widget buildSectionTitle(String title, String subtitle) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: const TextStyle(
+            fontSize: 21,
+            fontWeight: FontWeight.w800,
+            color: bumbleDark,
+          ),
+        ),
+        const SizedBox(height: 5),
+        Text(
+          subtitle,
+          style: const TextStyle(
+            fontSize: 13,
+            color: bumbleGrey,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget buildGreeting() {
+    final name = currentUser?['name']?.toString() ?? 'User';
+
+    return Row(
+      children: [
+        Container(
+          width: 58,
+          height: 58,
+          padding: const EdgeInsets.all(3),
+          decoration: const BoxDecoration(
+            color: Color(0xFFFFE7A3),
+            shape: BoxShape.circle,
+          ),
+          child: CircleAvatar(
+            backgroundColor: const Color(0xFFFFF1C9),
+            backgroundImage: imageProvider,
+            child: imageProvider == null
+                ? const Icon(
+                    Icons.person_rounded,
+                    color: bumbleYellow,
+                    size: 32,
+                  )
+                : null,
+          ),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Hello, $name 👋',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                  color: bumbleDark,
+                ),
+              ),
+              const SizedBox(height: 5),
+              const Text(
+                'Ready to make a new connection?',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: bumbleGrey,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget buildBanner() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [
+            Color(0xFFFFD65A),
+            Color(0xFFFFC629),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(25),
+      ),
+      child: Stack(
+        children: [
+          const Positioned(
+            right: -12,
+            bottom: -25,
+            child: Icon(
+              Icons.favorite_rounded,
+              size: 125,
+              color: Color(0x30FFFFFF),
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(11),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.55),
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                child: const Icon(
+                  Icons.favorite_rounded,
+                  size: 27,
+                  color: bumbleDark,
+                ),
+              ),
+              const SizedBox(height: 20),
+              const Text(
+                'Make the first move.',
+                style: TextStyle(
+                  fontSize: 25,
+                  fontWeight: FontWeight.w900,
+                  color: bumbleDark,
+                ),
+              ),
+              const SizedBox(height: 9),
+              const Text(
+                'Meet new people and create meaningful connections.',
+                style: TextStyle(
+                  fontSize: 14,
+                  height: 1.5,
+                  color: Color(0xFF51421D),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget buildDiscoveryCard() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(25),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(23),
+        border: Border.all(
+          color: const Color(0xFFF0EDE6),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.025),
+            blurRadius: 15,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          Container(
+            width: 105,
+            height: 105,
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFF1C9),
+              borderRadius: BorderRadius.circular(30),
+            ),
+            child: const Icon(
+              Icons.people_alt_rounded,
+              size: 65,
+              color: bumbleYellow,
+            ),
+          ),
+          const SizedBox(height: 19),
+          const Text(
+            'Find your connection',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 19,
+              fontWeight: FontWeight.w800,
+              color: bumbleDark,
+            ),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Discover new people and see where a connection takes you.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: bumbleGrey,
+              fontSize: 13,
+              height: 1.5,
+            ),
+          ),
+          const SizedBox(height: 22),
+          SizedBox(
+            width: double.infinity,
+            height: 53,
+            child: ElevatedButton(
+              onPressed: openDiscovery,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: bumbleYellow,
+                foregroundColor: bumbleDark,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(17),
+                ),
+              ),
+              child: const Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.explore_rounded),
+                  SizedBox(width: 9),
+                  Text(
+                    'Explore Now',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 15,
+                    ),
+                  ),
+                  SizedBox(width: 7),
+                  Icon(Icons.arrow_forward_rounded, size: 19),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     if (isLoading) {
       return const Scaffold(
-        backgroundColor: background,
+        backgroundColor: bumbleBackground,
         body: Center(
           child: CircularProgressIndicator(
-            color: yellow,
+            color: bumbleYellow,
           ),
         ),
       );
     }
 
-    final name = currentUser?['name'] ?? 'User';
-
     return Scaffold(
-      backgroundColor: background,
-
+      backgroundColor: bumbleBackground,
       appBar: AppBar(
-        backgroundColor: background,
+        backgroundColor: bumbleBackground,
         elevation: 0,
         title: const Text(
           'bumble',
           style: TextStyle(
             fontSize: 27,
-            fontWeight: FontWeight.bold,
-            color: Colors.black,
+            fontWeight: FontWeight.w900,
+            letterSpacing: -1,
+            color: bumbleDark,
           ),
         ),
         actions: [
           IconButton(
             onPressed: loadUser,
+            tooltip: 'Refresh Profile',
             icon: const Icon(
               Icons.refresh_rounded,
-              color: Colors.black,
+              color: bumbleDark,
             ),
-            tooltip: 'Refresh Profile',
           ),
           IconButton(
             onPressed: logout,
+            tooltip: 'Logout',
             icon: const Icon(
               Icons.logout_rounded,
-              color: Colors.black,
+              color: bumbleDark,
             ),
-            tooltip: 'Logout',
           ),
+          const SizedBox(width: 8),
         ],
       ),
-
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 15, 20, 35),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 620),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      buildGreeting(),
 
-              // GREETING
+                      const SizedBox(height: 28),
 
-              Row(
-                children: [
-                  CircleAvatar(
-                    radius: 27,
-                    backgroundColor: const Color(0xFFFFE7A3),
-                    backgroundImage: profileImage != null
-                        ? MemoryImage(
-                            base64Decode(profileImage!),
-                          )
-                        : null,
-                    child: profileImage == null
-                        ? const Icon(
-                            Icons.person,
-                            color: Colors.white,
-                            size: 32,
-                          )
-                        : null,
-                  ),
+                      buildBanner(),
 
-                  const SizedBox(width: 13),
+                      const SizedBox(height: 32),
 
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment:
-                          CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Hello, $name 👋',
-                          style: const TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: buildSectionTitle(
+                              'Discover People',
+                              'Your next connection starts here.',
+                            ),
                           ),
-                        ),
-                        const Text(
-                          'Ready to make a new connection?',
+                          TextButton(
+                            onPressed: openDiscovery,
+                            style: TextButton.styleFrom(
+                              foregroundColor: bumbleDark,
+                            ),
+                            child: const Text(
+                              'See all',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      const SizedBox(height: 16),
+
+                      buildDiscoveryCard(),
+
+                      const SizedBox(height: 20),
+
+                      const Center(
+                        child: Text(
+                          'Good connections start with a hello.',
                           style: TextStyle(
-                            color: Colors.grey,
-                            fontSize: 13,
+                            color: bumbleGrey,
+                            fontSize: 12,
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 28),
-
-              // BANNER
-
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(22),
-                decoration: BoxDecoration(
-                  color: yellow,
-                  borderRadius: BorderRadius.circular(22),
-                ),
-                child: const Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(
-                      Icons.favorite,
-                      size: 35,
-                      color: Colors.black,
-                    ),
-                    SizedBox(height: 15),
-                    Text(
-                      'Make the first move.',
-                      style: TextStyle(
-                        fontSize: 23,
-                        fontWeight: FontWeight.bold,
                       ),
-                    ),
-                    SizedBox(height: 7),
-                    Text(
-                      'Meet people and create meaningful connections.',
-                      style: TextStyle(fontSize: 14),
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 30),
-
-              // DISCOVERY TITLE
-
-              Row(
-                mainAxisAlignment:
-                    MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'Discover People',
-                    style: TextStyle(
-                      fontSize: 21,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-
-                  TextButton(
-                    onPressed: openDiscovery,
-                    child: const Text(
-                      'See all',
-                      style: TextStyle(
-                        color: Colors.black,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 15),
-
-              // PROFILE CARD
-
-              Container(
-                width: double.infinity,
-                height: 260,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFFE7A3),
-                  borderRadius: BorderRadius.circular(22),
-                ),
-                child: const Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.people_alt_rounded,
-                      size: 90,
-                      color: Colors.white,
-                    ),
-                    SizedBox(height: 10),
-                    Text(
-                      'Find your connection',
-                      style: TextStyle(
-                        fontSize: 19,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    SizedBox(height: 5),
-                    Text(
-                      'Discover new people around you',
-                      style: TextStyle(
-                        color: Colors.black54,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 25),
-
-              // EXPLORE BUTTON
-
-              SizedBox(
-                width: double.infinity,
-                height: 55,
-                child: ElevatedButton.icon(
-                  onPressed: openDiscovery,
-                  icon: const Icon(Icons.explore),
-                  label: const Text(
-                    'Explore Now',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: yellow,
-                    foregroundColor: Colors.black,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(30),
-                    ),
+                    ],
                   ),
                 ),
               ),
-
-              const SizedBox(height: 25),
-            ],
-          ),
+            );
+          },
         ),
       ),
     );

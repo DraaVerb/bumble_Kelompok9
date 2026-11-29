@@ -15,7 +15,6 @@ class AuthService {
   // Mengambil daftar akun
   static Future<List<Map<String, dynamic>>> _getUsers() async {
     final prefs = await SharedPreferences.getInstance();
-
     final data = prefs.getString('users');
 
     if (data == null) return [];
@@ -32,7 +31,6 @@ class AuthService {
     List<Map<String, dynamic>> users,
   ) async {
     final prefs = await SharedPreferences.getInstance();
-
     await prefs.setString('users', jsonEncode(users));
   }
 
@@ -43,10 +41,8 @@ class AuthService {
     required String password,
   }) async {
     final users = await _getUsers();
-
     final normalizedEmail = email.trim().toLowerCase();
 
-    // Cek email sudah terdaftar
     final exists = users.any(
       (user) => user['email'] == normalizedEmail,
     );
@@ -55,14 +51,12 @@ class AuthService {
       return 'Email sudah terdaftar!';
     }
 
-    // Membuat salt acak
     final random = Random.secure();
     final salt = List.generate(
       16,
       (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
     ).join();
 
-    // Membuat akun baru
     final newUser = {
       'name': name.trim(),
       'email': normalizedEmail,
@@ -71,7 +65,6 @@ class AuthService {
     };
 
     users.add(newUser);
-
     await _saveUsers(users);
 
     return null;
@@ -83,10 +76,8 @@ class AuthService {
     required String password,
   }) async {
     final users = await _getUsers();
-
     final normalizedEmail = email.trim().toLowerCase();
 
-    // Cari akun
     final index = users.indexWhere(
       (user) => user['email'] == normalizedEmail,
     );
@@ -97,7 +88,6 @@ class AuthService {
 
     final user = users[index];
 
-    // Validasi password
     final inputHash = _hashPassword(
       password,
       user['salt'],
@@ -107,7 +97,6 @@ class AuthService {
       return 'Password salah!';
     }
 
-    // Simpan sesi login
     final prefs = await SharedPreferences.getInstance();
 
     await prefs.setBool('is_logged_in', true);
@@ -119,14 +108,12 @@ class AuthService {
   // MENGAMBIL STATUS LOGIN
   static Future<bool> isLoggedIn() async {
     final prefs = await SharedPreferences.getInstance();
-
     return prefs.getBool('is_logged_in') ?? false;
   }
 
   // MENGAMBIL PROFIL PENGGUNA AKTIF
   static Future<Map<String, dynamic>?> getCurrentUser() async {
     final prefs = await SharedPreferences.getInstance();
-
     final email = prefs.getString('current_email');
 
     if (email == null) return null;
@@ -138,6 +125,38 @@ class AuthService {
         return user;
       }
     }
+
+    return null;
+  }
+
+  // MEMPERBARUI NAMA PENGGUNA AKTIF
+  static Future<String?> updateCurrentUserName(String name) async {
+    final normalizedName = name.trim();
+
+    if (normalizedName.isEmpty) {
+      return 'Nama tidak boleh kosong!';
+    }
+
+    final prefs = await SharedPreferences.getInstance();
+    final email = prefs.getString('current_email');
+
+    if (email == null) {
+      return 'Pengguna belum login!';
+    }
+
+    final users = await _getUsers();
+
+    final index = users.indexWhere(
+      (user) => user['email'] == email,
+    );
+
+    if (index == -1) {
+      return 'Data akun tidak ditemukan!';
+    }
+
+    users[index]['name'] = normalizedName;
+
+    await _saveUsers(users);
 
     return null;
   }
