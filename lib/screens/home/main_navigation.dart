@@ -1,9 +1,5 @@
 
 import 'package:flutter/material.dart';
-
-import '../../constants/app_colors.dart';
-import '../../widgets/custom_bottom_navbar.dart';
-
 import 'home_screen.dart';
 import '../discovery/discovery_screen.dart';
 import '../likes/likes_screen.dart';
@@ -43,7 +39,6 @@ class _MainNavigationState extends State<MainNavigation> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-<<<<<<< HEAD
       backgroundColor: bumbleBackground,
 
       // Konten halaman
@@ -99,23 +94,6 @@ class _MainNavigationState extends State<MainNavigation> {
             label: 'Profile',
           ),
         ],
-=======
-      backgroundColor: AppColors.background,
-
-      // Menampilkan halaman sesuai menu yang dipilih.
-      body: SafeArea(
-        bottom: false,
-        child: IndexedStack(
-          index: selectedIndex,
-          children: pages,
-        ),
-      ),
-
-      // Navigasi utama lima menu.
-      bottomNavigationBar: CustomBottomNavBar(
-        currentIndex: selectedIndex,
-        onTap: changePage,
->>>>>>> 1d108133861fdd6c6752b038ef66f0b6176781e0
       ),
     );
   }
