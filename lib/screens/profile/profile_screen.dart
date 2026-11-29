@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../services/auth_service.dart';
 import '../login/login_screen.dart';
+import '../settings/settings_screen.dart';
 
 const Color bumbleYellow = Color(0xFFFFC629);
 const Color bumbleBackground = Color(0xFFFFFDF7);
@@ -503,13 +504,33 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ),
         actions: [
+          // Tombol Settings
           IconButton(
-            onPressed: logout,
-            tooltip: 'Logout',
-            icon: const Icon(Icons.logout_rounded, color: bumbleDark),
+            onPressed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const SettingsScreen(),
+              ),
+            );
+          },
+          icon: const Icon(
+            Icons.settings_rounded,
+            color: Colors.black,
           ),
-          const SizedBox(width: 8),
-        ],
+          tooltip: 'Settings',
+        ),
+
+        // Tombol Logout
+        IconButton(
+          onPressed: logout,
+          icon: const Icon(
+            Icons.logout_rounded,
+            color: Colors.black,
+          ),
+          tooltip: 'Logout',
+        ),
+      ],
       ),
       body: SafeArea(
         child: LayoutBuilder(

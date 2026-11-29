@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../profile/detail_profile_screen.dart';
 import '../../services/likes_service.dart';
 import '../../services/pass_service.dart';
+import '../../services/compatibility_service.dart';
+import '../../services/preference_service.dart';
 
 class DiscoveryScreen extends StatefulWidget {
   const DiscoveryScreen({super.key});
@@ -18,6 +20,53 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
   String selectedGender = 'Semua';
   String selectedLocation = 'Semua lokasi';
   RangeValues selectedAgeRange = const RangeValues(18, 30);
+
+  @override
+void initState() {
+  super.initState();
+  loadSavedPreferences();
+}
+
+Future<void> loadSavedPreferences() async {
+  final preferences = await PreferenceService.getPreferences();
+
+  if (!mounted) return;
+
+  setState(() {
+    final gender = preferences['gender'] ?? 'Semua';
+
+    selectedGender = gender == 'Perempuan'
+        ? 'Cewek'
+        : gender == 'Laki-laki'
+            ? 'Cowok'
+            : 'Semua';
+
+    selectedAgeRange = RangeValues(
+      (preferences['minAge'] ?? 18).toDouble(),
+      (preferences['maxAge'] ?? 30).toDouble(),
+    );
+
+    selectedLocation = preferences['location'] ?? 'Semua lokasi';
+  });
+}
+
+Future<void> saveCurrentPreferences() async {
+  final currentPreferences = await PreferenceService.getPreferences();
+
+  final gender = selectedGender == 'Cewek'
+      ? 'Perempuan'
+      : selectedGender == 'Cowok'
+          ? 'Laki-laki'
+          : 'Semua';
+
+  await PreferenceService.savePreferences({
+    ...currentPreferences,
+    'gender': gender,
+    'minAge': selectedAgeRange.start.round(),
+    'maxAge': selectedAgeRange.end.round(),
+    'location': selectedLocation,
+  });
+}
 
   bool lastActionWasPass = false;
   bool isProcessing = false;
@@ -337,6 +386,8 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
       dragX = 0;
       lastActionWasPass = false;
     });
+
+    saveCurrentPreferences();
   }
 
   // ================= TAMPILAN UTAMA =================
@@ -426,8 +477,8 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
               RangeSlider(
                 values: selectedAgeRange,
                 min: 18,
-                max: 30,
-                divisions: 12,
+                max: 100,
+                divisions: 82,
                 activeColor: const Color(0xFFFFC629),
                 labels: RangeLabels(
                   '${selectedAgeRange.start.round()}',
@@ -440,6 +491,7 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
                     dragX = 0;
                     lastActionWasPass = false;
                   });
+                  saveCurrentPreferences();
                 },
               ),
 
@@ -741,7 +793,53 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
                 ),
 
                 const SizedBox(height: 20),
+                
+                FutureBuilder<int>(
+  future: CompatibilityService.calculateScore(
+    List<String>.from(profile['interests']),
+  ),
+  builder: (context, snapshot) {
+    if (snapshot.connectionState == ConnectionState.waiting) {
+      return const Text('Menghitung kecocokan...');
+    }
 
+    final score = snapshot.data ?? 0;
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.only(bottom: 20),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF2CC),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.favorite,
+            color: Color(0xFFFFC629),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'Compatibility Score',
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+          Text(
+            '$score%',
+            style: const TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 18,
+            ),
+          ),
+        ],
+      ),
+    );
+  },
+),
+                
                 const Text(
                   'INTERESTS',
                   style: TextStyle(
@@ -930,6 +1028,7 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
             dragX = 0;
             lastActionWasPass = false;
           });
+          saveCurrentPreferences();
         },
         selectedColor: const Color(0xFFFFC629),
         backgroundColor: Colors.white,

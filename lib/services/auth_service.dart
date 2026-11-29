@@ -168,4 +168,52 @@ class AuthService {
     await prefs.setBool('is_logged_in', false);
     await prefs.remove('current_email');
   }
+
+
+static Future<bool> deleteAccount() async {
+  final prefs = await SharedPreferences.getInstance();
+
+  // Ambil email pengguna yang sedang login.
+  final user = await getCurrentUser();
+
+  if (user == null || user['email'] == null) {
+    return false;
+  }
+
+  final email = user['email'].toString().trim().toLowerCase();
+
+  // Hapus akun dari daftar pengguna.
+  final savedUsers = prefs.getString('users');
+
+  if (savedUsers != null) {
+    try {
+      final List<dynamic> users = jsonDecode(savedUsers);
+
+      users.removeWhere((item) {
+        if (item is! Map) return false;
+
+        return item['email']
+                ?.toString()
+                .trim()
+                .toLowerCase() ==
+            email;
+      });
+
+      await prefs.setString('users', jsonEncode(users));
+    } catch (e) {
+      throw Exception('Gagal menghapus data akun.');
+    }
+  }
+
+  // Hapus profil dan preferensi milik akun tersebut.
+  await prefs.remove('bumble_profile_$email');
+  await prefs.remove('bumble_preferences_$email');
+
+  // Hapus status login.
+  await prefs.setBool('is_logged_in', false);
+  await prefs.remove('current_email');
+
+  return true;
+  }
+
 }
