@@ -7,6 +7,10 @@ import '../likes/likes_screen.dart';
 import '../chat/chat_screen.dart';
 import '../profile/profile_screen.dart';
 
+const Color bumbleYellow = Color(0xFFFFC629);
+const Color bumbleBackground = Color(0xFFFFFDF7);
+const Color bumbleDark = Color(0xFF252525);
+
 class MainNavigation extends StatefulWidget {
   const MainNavigation({super.key});
 
@@ -28,47 +32,58 @@ class _MainNavigationState extends State<MainNavigation> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: bumbleBackground,
+
+      // Konten halaman
       body: IndexedStack(
         index: selectedIndex,
         children: pages,
       ),
+
+      // Navigasi selalu berada di bawah
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: selectedIndex,
         type: BottomNavigationBarType.fixed,
         backgroundColor: Colors.white,
-        selectedItemColor: const Color(0xFFFFC629),
+        selectedItemColor: bumbleDark,
         unselectedItemColor: Colors.grey,
-
+        selectedLabelStyle: const TextStyle(
+          fontWeight: FontWeight.bold,
+          fontSize: 12,
+        ),
+        unselectedLabelStyle: const TextStyle(
+          fontSize: 12,
+        ),
+        elevation: 12,
         onTap: (index) {
           setState(() {
             selectedIndex = index;
           });
         },
-
         items: const [
           BottomNavigationBarItem(
             icon: Icon(Icons.home_outlined),
-            activeIcon: Icon(Icons.home),
+            activeIcon: Icon(Icons.home_rounded),
             label: 'Home',
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.explore_outlined),
-            activeIcon: Icon(Icons.explore),
+            activeIcon: Icon(Icons.explore_rounded),
             label: 'Discover',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.favorite_border),
-            activeIcon: Icon(Icons.favorite),
+            icon: Icon(Icons.favorite_border_rounded),
+            activeIcon: Icon(Icons.favorite_rounded),
             label: 'Likes',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.chat_bubble_outline),
-            activeIcon: Icon(Icons.chat_bubble),
+            icon: Icon(Icons.chat_bubble_outline_rounded),
+            activeIcon: Icon(Icons.chat_bubble_rounded),
             label: 'Chat',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.person_outline),
-            activeIcon: Icon(Icons.person),
+            icon: Icon(Icons.person_outline_rounded),
+            activeIcon: Icon(Icons.person_rounded),
             label: 'Profile',
           ),
         ],
